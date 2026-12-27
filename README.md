@@ -1,42 +1,50 @@
-# MOSQUITO_ATTACK — RP2350 Game Engine port
+# MOSQUITO_ATTACK_RP2350
 
-This directory is the first isolated source snapshot of the **working M4.8.1 RP2350 game module**. It was copied from:
+MOSQUITO_ATTACK native game module for Waveshare RP2350-PiZero and GAME_ENGINE_RP2350.
 
-- Repository: `rus777tas-cyber/GAME_ENGINE_RP2350`
-- Branch: `feature/universal-game-shell`
-- Snapshot commit: `487f4d7c540eec2877b622fcb6712f80b4241902`
+## Game rules
 
-The snapshot is deliberately kept under `port/game_engine_rp2350/`; the legacy standalone RP2040 firmware at the repository root is not overwritten.
+- Default round duration: 240 seconds; configurable from 60 to 1800 seconds.
+- Default ticket divider: 5; configurable from 1 to 100.
+- Final ticket quantity is `max(0, kills - attacks) / ticket_divider`, using integer division.
+- The game owns its gameplay rules, score, rendering, and game-specific settings.
 
-## Contents
+## Settings and microSD persistence
 
-`src/` contains the game logic, renderer, game-specific settings UI, audio mixer/streaming, ticket dispenser, and the native game adapter:
+The existing launcher path **SETUP → GAME SETTINGS** forwards the settings event to this active game.
+MOSQUITO_ATTACK owns its settings UI and stores its configuration separately:
 
-- `game.c/.h`, sprite/background headers — gameplay and scanline rendering.
-- `audio.cpp/.h`, `audio_files.cpp/.h`, `audio_stub.c` — game audio, WAV loading and streaming.
-- `ticket_dispenser.c/.h` — GP14 enable, GP15 pulse input, GP5 continue.
-- `mosquito_setup.cpp/.h` — game-specific settings, kept separate from system SETUP.
-- `native_game.cpp` — adapter implementing the engine's `NativeGameApi`.
+- `0:/GAMES/MOSQUITO_ATTACK.ini`
+- Settings include round duration, ticket divider, motor polarity, sensor polarity, and audio preferences.
+- The file writer verifies the temporary file and readback, then uses a backup/restore path.
 
-## CMake integration target
+The engine does not store MOSQUITO_ATTACK-specific settings.
 
-A first integration target is provided in `port/game_engine_rp2350/CMakeLists.txt`. It builds the extracted files as `mosquito_attack_rp2350` and expects the parent build to have initialized the Pico SDK and `pico-fatfs-sd`, with `GAME_ENGINE_ROOT` pointing at the engine checkout. This target has been authored but has **not yet been compiled**; include/link details must be validated in the engine build before switching firmware over to it.
+## Shared ticket dispenser
 
-## Important integration status
+The physical dispenser is owned by GAME_ENGINE_RP2350. This module does not compile a private
+GPIO ticket driver. It requests payout through the shared engine service and supplies its
+game-specific motor/sensor polarity settings.
 
-This is a **source extraction stage**, not yet a standalone build or a runnable independent package. The adapter intentionally consumes engine-owned interfaces:
+- ENABLE: GP14
+- PULSE: GP15
+- CONTINUE: GP5
 
-- `game_engine/native_game.h`, `game_engine/gpak.h`, `game_engine/audio.h`;
-- FatFs (`ff.h`) and Pico SDK GPIO/critical-section/runtime APIs;
-- the engine's RP2350 audio output and DVI scanline renderer.
+The engine services pulse counting, timeout/fault state, motor stop, CONTINUE resume, and
+payout completion. The game reports completion through its NativeGameApi adapter.
 
-The engine branch still contains its known-good copy. No game sources have been removed from the engine and no stable branch was changed.
+## CMake integration
 
-## Existing microSD compatibility
+The parent project initializes the Pico SDK, DVI, FatFs, and GAME_ENGINE platform APIs, then
+adds this repository with `GAME_ENGINE_ROOT` pointing at the engine checkout. The module
+exports the `mosquito_attack_rp2350` and `mosquito_attack_rp2350_usb_host` static targets.
 
-The existing card layout remains the target:
+The module is maintained separately from GAME_ENGINE_RP2350. Its source is pinned by commit SHA
+in the engine's FetchContent declaration so firmware builds remain reproducible.
 
-```
+## microSD package layout
+
+```text
 GAMES/
   MOSQUITO_ATTACK/
     game.gpkg
@@ -51,14 +59,8 @@ GAMES/
   GAME_ENGINE_CREDITS1.DAT
 ```
 
-The current GPKG profile is `native_builtin`: the package contains graphics/audio assets and metadata, while game logic is native code linked into firmware. The 12-byte bytecode area is a HALT compatibility stub; it is **not** executable game logic. This extraction preserves that behavior and does not claim arbitrary GPKG code can already run dynamically from microSD.
+The GPKG profile is `native_builtin`: the package contains graphics/audio assets and metadata,
+while game logic is native code linked into firmware. The bytecode compatibility area is not
+arbitrary executable game logic.
 
-## Next integration work
-
-1. Define and freeze the engine/game boundary around `NativeGameApi` and the per-game settings callbacks.
-2. Build this extracted module as a separate CMake target/library against engine-provided interfaces.
-3. Point the engine at the extracted module without changing its runtime behavior.
-4. Verify both firmware targets and regression tests; then remove the duplicate game sources from the engine in a separate, reviewed change.
-5. Keep the existing GPKG and SD-card layout backward compatible. A future portable bytecode profile is a separate project.
-
-Do not treat this snapshot as hardware-validated independently. The source it was copied from is part of the user's hardware-validated M4.8.1/universal-shell firmware.
+Full RP2350 firmware compilation and physical dispenser validation remain separate verification steps.
