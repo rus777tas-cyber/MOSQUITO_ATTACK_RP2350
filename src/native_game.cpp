@@ -15,7 +15,7 @@ extern "C" {
 #include "game.h"
 #include "audio.h"
 #include "audio_files.h"
-#include "ticket_dispenser.h"
+#include "game_engine/ticket_service.h"
 }
 
 namespace game_engine {
@@ -106,9 +106,9 @@ void init() {
 }
 void start_demo() { game_start_demo(); audio_mosquito_start(); }
 void start_play() { game_start_play(); audio_mosquito_start(); }
-void update() { if (game_engine_audio_get_music_enabled()) audio_files_service(); if (!mosquito_setup_is_open()) { game_update(); ticket_dispenser_task(); } }
+void update() { if (game_engine_audio_get_music_enabled()) audio_files_service(); if (!mosquito_setup_is_open()) { game_update();  } }
 bool is_over() { return game_is_over(); }
-bool tickets_done() { return ticket_dispenser_is_done(); }
+bool tickets_done() { return game_engine_ticket_service_is_done(); }
 void mouse_input(std::int16_t x, std::int16_t y, std::uint8_t b) {
     if (!mosquito_setup_is_open()) game_mouse_input(x, y, b);
 }

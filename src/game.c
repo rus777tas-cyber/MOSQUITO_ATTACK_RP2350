@@ -5,7 +5,7 @@
 #include "sprite.h"
 #include "mosquito_sprites.h"
 #include "audio.h"
-#include "ticket_dispenser.h"
+#include "game_engine/ticket_service.h"
 
 
 static int mosquito_anim_frame = 0;
@@ -513,7 +513,6 @@ static void reset_game_state(void)
 
 void game_init(void)
 {
-    ticket_dispenser_init();
     game_start_demo();
 }
 
@@ -713,7 +712,7 @@ else if (cat_state == CAT_STATE_ESCAPE)
                 result_score = 0;
 
             audio_mosquito_stop();
-            ticket_dispenser_start((uint32_t)result_score);
+            game_engine_ticket_service_start((uint32_t)result_score);
             return;
         }
 
@@ -1354,7 +1353,7 @@ draw_result_text(line, y, tickets_text, 16, 65, 145);
         draw_result_number(line, y, result_score, 205, 140);
 
         // Show an explicit dispenser fault instead of leaving a silent result window.
-        if (ticket_dispenser_has_fault())
+        if (game_engine_ticket_service_has_fault())
         {
             static const uint8_t ticket_error_text[] =
             {

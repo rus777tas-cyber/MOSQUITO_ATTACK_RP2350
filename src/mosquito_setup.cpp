@@ -2,7 +2,7 @@
 #include "ff.h"
 extern "C" {
 #include "game.h"
-#include "ticket_dispenser.h"
+#include "game_engine/ticket_service.h"
 #include "audio.h"
 }
 #include "game_engine/audio.h"
@@ -50,7 +50,7 @@ uint32_t button_test_last = 0;
 
 void apply_settings() {
     game_set_runtime_settings(working.duration, working.divider);
-    ticket_dispenser_set_polarity(working.motor_high, working.sensor_high);
+    game_engine_ticket_service_set_polarity(working.motor_high, working.sensor_high);
     audio_set_volume(static_cast<uint8_t>(working.game_volume));
     game_engine_audio_set_master_volume(static_cast<uint8_t>(working.master_volume));
     // Do not change runtime DEMO/PLAY audio routing from the setup menu.

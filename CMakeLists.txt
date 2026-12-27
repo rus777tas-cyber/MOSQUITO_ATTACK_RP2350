@@ -8,7 +8,6 @@ endif()
 function(add_mosquito_attack_rp2350_target target_name)
     add_library(${target_name} STATIC
         src/game.c
-        src/ticket_dispenser.c
         src/audio.cpp
         src/audio_files.cpp
         src/native_game.cpp
